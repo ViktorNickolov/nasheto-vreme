@@ -8,6 +8,7 @@ const JSON_HEADERS = {
 };
 
 const AUTH_RETRY_EXCLUDED_PATHS = ["/auth/login", "/auth/register", "/auth/refresh", "/auth/logout"];
+const LOCAL_DEVELOPMENT_HOSTS = new Set(["localhost", "127.0.0.1", "10.0.2.2", "10.0.3.2"]);
 let apiLanguage = "bg";
 
 export function setMobileApiLanguage(language) {
@@ -25,6 +26,31 @@ function buildHeaders(headers = {}) {
 
 function shouldSkipAuthRetry(path) {
   return AUTH_RETRY_EXCLUDED_PATHS.some((excludedPath) => path.startsWith(excludedPath));
+}
+
+function parseApiBaseUrl() {
+  try {
+    return new URL(getApiBaseUrl());
+  } catch {
+    return null;
+  }
+}
+
+export function isCredentialTransportSecure() {
+  const parsedUrl = parseApiBaseUrl();
+  if (!parsedUrl) {
+    return false;
+  }
+  if (parsedUrl.protocol === "https:") {
+    return true;
+  }
+  return parsedUrl.protocol === "http:" && LOCAL_DEVELOPMENT_HOSTS.has(parsedUrl.hostname);
+}
+
+function assertSecureTransport() {
+  if (!isCredentialTransportSecure()) {
+    throw new Error(getApiErrorMessage("insecureConnection", apiLanguage));
+  }
 }
 
 async function parseJson(response) {
@@ -50,6 +76,7 @@ function buildErrorMessage(response, body) {
 }
 
 async function request(path, options = {}, allowRetry = true) {
+  assertSecureTransport();
   const response = await fetch(`${getApiBaseUrl()}${path}`, {
     ...options,
     credentials: "include",
@@ -140,6 +167,7 @@ export function getProfileMobile() {
 }
 
 export async function uploadProfileImageMobile(fileAsset, allowRetry = true) {
+  assertSecureTransport();
   const formData = new FormData();
   formData.append("file", {
     uri: fileAsset.uri,
@@ -256,6 +284,7 @@ export function getTimelineMobile(familyId, type = "ALL", limit = 20) {
 }
 
 export async function uploadFamilyFileMobile(familyId, fileAsset, allowRetry = true) {
+  assertSecureTransport();
   const formData = new FormData();
   formData.append("familyId", String(familyId));
   formData.append("file", {
@@ -291,6 +320,7 @@ export async function uploadFamilyFileMobile(familyId, fileAsset, allowRetry = t
 }
 
 async function fetchBinary(path, options = {}, allowRetry = true) {
+  assertSecureTransport();
   const response = await fetch(`${getApiBaseUrl()}${path}`, {
     ...options,
     credentials: "include",

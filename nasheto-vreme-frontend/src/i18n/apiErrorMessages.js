@@ -2,12 +2,14 @@ const API_ERROR_MESSAGES = {
   bg: {
     requestTimeout: "Заявката изтече. Моля, опитайте отново.",
     invalidJson: "Сървърът върна невалиден JSON отговор.",
-    missingUploadedFileReference: "Липсва референция към качен файл."
+    missingUploadedFileReference: "Липсва референция към качен файл.",
+    insecureConnection: "Заявката е блокирана, защото връзката не е защитена (HTTPS)."
   },
   en: {
     requestTimeout: "Request timed out. Please try again.",
     invalidJson: "Server returned invalid JSON response.",
-    missingUploadedFileReference: "Missing uploaded file reference."
+    missingUploadedFileReference: "Missing uploaded file reference.",
+    insecureConnection: "Request is blocked because the connection is not secure (HTTPS)."
   }
 };
 

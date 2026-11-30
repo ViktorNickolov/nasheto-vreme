@@ -1041,7 +1041,7 @@ export default function ModuleScreen({ route }) {
         {emotions.length === 0 ? <Text style={styles.emptyText}>{text.noEmotions}</Text> : null}
         {emotions.slice(0, 4).map((item) => (
           <View key={item.id || `${item.authorId}-${item.createdAt}`} style={styles.item}>
-            <Text style={styles.itemTitle}>{item.emotionType}</Text>
+            <Text style={styles.itemTitle}>{localizeEmotionType(item.emotionType, questionLanguage)}</Text>
             <Text style={styles.rowText} numberOfLines={2}>{item.happenedNote || item.helpedNote || item.needsNote || text.noDetails}</Text>
             <Text style={styles.itemMeta}>{item.authorName || text.memberFallback} | {formatDate(item.createdAt, questionLanguage)}</Text>
           </View>
@@ -1354,6 +1354,28 @@ function localizeInviteStatus(status, language = "bg") {
     return language === "en" ? "Failed" : "Неуспешен";
   }
   return status || (language === "en" ? "Unknown" : "Неизвестен");
+}
+
+function localizeEmotionType(value, language = "bg") {
+  if (value === "HAPPY") {
+    return language === "en" ? "Happy" : "Радост";
+  }
+  if (value === "SAD") {
+    return language === "en" ? "Sad" : "Тъга";
+  }
+  if (value === "ANGRY") {
+    return language === "en" ? "Angry" : "Гняв";
+  }
+  if (value === "FEAR") {
+    return language === "en" ? "Fear" : "Страх";
+  }
+  if (value === "CALM") {
+    return language === "en" ? "Calm" : "Спокойствие";
+  }
+  if (value === "EXCITED") {
+    return language === "en" ? "Excited" : "Вълнение";
+  }
+  return value || "-";
 }
 
 function localizePdfStatus(status, language = "bg") {

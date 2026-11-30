@@ -4,6 +4,7 @@ const API_URL_KEY = "nv_api_base";
 const API_TIMEOUT_MS = 10000;
 const AUTH_STATE_KEY = "nv_auth_state";
 const AUTH_RETRY_EXCLUDED_PATHS = ["/auth/login", "/auth/register", "/auth/refresh", "/auth/logout"];
+const LOCAL_DEVELOPMENT_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 
 let authState = null;
 let refreshInFlight = null;
@@ -81,6 +82,31 @@ function shouldSkipAuthRetry(path) {
   return AUTH_RETRY_EXCLUDED_PATHS.some((excludedPath) => path.startsWith(excludedPath));
 }
 
+function parseUrlSafe(url) {
+  try {
+    return new URL(url);
+  } catch {
+    return null;
+  }
+}
+
+function isApiTransportSecure(url) {
+  const parsedUrl = parseUrlSafe(url);
+  if (!parsedUrl) {
+    return false;
+  }
+  if (parsedUrl.protocol === "https:") {
+    return true;
+  }
+  return parsedUrl.protocol === "http:" && LOCAL_DEVELOPMENT_HOSTS.has(parsedUrl.hostname);
+}
+
+function assertSecureTransport(url) {
+  if (!isApiTransportSecure(url)) {
+    throw new Error(getApiErrorMessage("insecureConnection", apiLanguage));
+  }
+}
+
 async function refreshSession() {
   if (!refreshInFlight) {
     refreshInFlight = (async () => {
@@ -120,6 +146,7 @@ async function api(path, options = {}, allowAuthRetry = true) {
 }
 
 async function fetchWithTimeout(url, options = {}) {
+  assertSecureTransport(url);
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
   try {

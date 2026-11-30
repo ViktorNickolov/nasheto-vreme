@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { View, Text, TextInput, Pressable, StyleSheet } from "react-native";
-import { loginMobile } from "../api/http";
+import { isCredentialTransportSecure, loginMobile } from "../api/http";
 import { useAppLanguage } from "../config/language";
 
 export default function LoginScreen({ navigation }) {
@@ -13,6 +13,8 @@ export default function LoginScreen({ navigation }) {
         email: "Email",
         password: "Password",
         loginFailed: "Login failed.",
+        secureConnection: "Secure login connection",
+        insecureConnection: "Insecure API URL. Use HTTPS for login.",
         login: "Login",
         registerLink: "No account? Register"
       }
@@ -22,12 +24,15 @@ export default function LoginScreen({ navigation }) {
         email: "Имейл",
         password: "Парола",
         loginFailed: "Входът не бе успешен.",
+        secureConnection: "Защитена връзка за вход",
+        insecureConnection: "Незащитен API адрес. Ползвайте HTTPS за вход.",
         login: "Вход",
         registerLink: "Нямате профил? Регистрация"
       };
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const secureTransport = isCredentialTransportSecure();
 
   async function onLogin() {
     try {
@@ -44,6 +49,9 @@ export default function LoginScreen({ navigation }) {
       <View style={styles.authCard}>
         <Text style={styles.title}>{labels.title}</Text>
         <Text style={styles.subtitle}>{labels.subtitle}</Text>
+        <Text style={secureTransport ? styles.secureBadge : styles.insecureBadge}>
+          {secureTransport ? `🔒 ${labels.secureConnection}` : `⚠ ${labels.insecureConnection}`}
+        </Text>
         <TextInput
           style={styles.input}
           placeholder={labels.email}
@@ -61,7 +69,7 @@ export default function LoginScreen({ navigation }) {
           onChangeText={setPassword}
         />
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        <Pressable style={styles.primaryBtn} onPress={onLogin}>
+        <Pressable style={[styles.primaryBtn, !secureTransport && styles.disabled]} onPress={onLogin} disabled={!secureTransport}>
           <Text style={styles.primaryBtnText}>{labels.login}</Text>
         </Pressable>
         <Pressable onPress={() => navigation.navigate("Register")}>
@@ -103,6 +111,16 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginBottom: 4
   },
+  secureBadge: {
+    color: "#3e5e3a",
+    fontSize: 12,
+    marginBottom: 2
+  },
+  insecureBadge: {
+    color: "#a54b45",
+    fontSize: 12,
+    marginBottom: 2
+  },
   input: {
     backgroundColor: "#fbf7f1",
     borderWidth: 1,
@@ -116,6 +134,9 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingVertical: 12,
     alignItems: "center"
+  },
+  disabled: {
+    opacity: 0.6
   },
   primaryBtnText: {
     color: "#fff",

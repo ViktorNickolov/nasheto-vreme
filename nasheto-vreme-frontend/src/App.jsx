@@ -195,6 +195,13 @@ const webText = {
     timelineCount: "Хроника",
     pulseTipTitle: "Малка идея за днес",
     pulseTip: "Добавете един момент със снимка и кратко описание.",
+    pulseIdeas: [
+      "Добавете един момент със снимка и кратко описание.",
+      "Задайте си по един въпрос: Какво ни усмихна днес?",
+      "Отделете 10 минути без телефони и си поговорете.",
+      "Качете снимка от най-спокойния момент за деня.",
+      "Напишете по едно благодарностно изречение един към друг."
+    ],
     emotionType: "Емоция",
     happenedNote: "Какво се случи?",
     helpedNote: "Какво ти помогна?",
@@ -323,6 +330,13 @@ const webText = {
     timelineCount: "Timeline",
     pulseTipTitle: "Small idea for today",
     pulseTip: "Add one moment with a photo and short description.",
+    pulseIdeas: [
+      "Add one moment with a photo and short description.",
+      "Ask each other: what made us smile today?",
+      "Take 10 minutes without phones and talk.",
+      "Upload a photo from the calmest part of your day.",
+      "Write one short gratitude note for each other."
+    ],
     emotionType: "Emotion",
     happenedNote: "What happened?",
     helpedNote: "What helped you?",
@@ -503,6 +517,16 @@ export default function App() {
     { key: "moments", label: ui.momentsCount, value: ownMoments.length },
     { key: "timeline", label: ui.timelineCount, value: filteredTimeline.length }
   ]), [ui, ownAnswers.length, ownMoments.length, filteredTimeline.length]);
+
+  const pulseIdeaOfTheDay = useMemo(() => {
+    const ideas = Array.isArray(ui.pulseIdeas) && ui.pulseIdeas.length > 0 ? ui.pulseIdeas : [ui.pulseTip];
+    const now = new Date();
+    const start = new Date(now.getFullYear(), 0, 0);
+    const diff = now - start;
+    const oneDay = 1000 * 60 * 60 * 24;
+    const dayOfYear = Math.floor(diff / oneDay);
+    return ideas[dayOfYear % ideas.length] || ui.pulseTip;
+  }, [ui]);
 
   const familyMembersWithLogged = useMemo(() => {
     const list = Array.isArray(members) ? [...members] : [];
@@ -1329,7 +1353,7 @@ export default function App() {
           <div className="list">
             {emotions.length === 0 ? <p className="small-muted">{ui.noEmotionsYet}</p> : emotions.map((item) => (
               <article className="list-item" key={item.id || `${item.authorId}-${item.createdAt}`}>
-                <h4>{item.emotionType}</h4>
+                <h4>{localizeEmotionType(item.emotionType, ui)}</h4>
                 <p>{item.happenedNote || item.helpedNote || item.needsNote || ui.noDetails}</p>
                 <div className="list-meta">{item.authorName || ui.memberFallback} | {formatDate(item.createdAt)}</div>
               </article>
@@ -1645,7 +1669,7 @@ export default function App() {
                 ))}
               </div>
               <p className="pulse-tip-title">{ui.pulseTipTitle}</p>
-              <p className="pulse-tip-text">{ui.pulseTip}</p>
+              <p className="pulse-tip-text">{pulseIdeaOfTheDay}</p>
             </section>
           </aside>
 
@@ -1932,6 +1956,28 @@ function localizeInviteStatus(status, language = "bg", ui = {}) {
     return language === "en" ? "Failed" : "Неуспешен";
   }
   return status || ui.unknownStatus || ui.unknown || "-";
+}
+
+function localizeEmotionType(value, ui = {}) {
+  if (value === "HAPPY") {
+    return ui.emotionHappy || "Happy";
+  }
+  if (value === "SAD") {
+    return ui.emotionSad || "Sad";
+  }
+  if (value === "ANGRY") {
+    return ui.emotionAngry || "Angry";
+  }
+  if (value === "FEAR") {
+    return ui.emotionFear || "Fear";
+  }
+  if (value === "CALM") {
+    return ui.emotionCalm || "Calm";
+  }
+  if (value === "EXCITED") {
+    return ui.emotionExcited || "Excited";
+  }
+  return value || "-";
 }
 
 function localizePdfStatus(status, language = "bg", ui = {}) {
