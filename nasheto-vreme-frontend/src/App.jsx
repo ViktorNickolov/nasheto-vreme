@@ -193,6 +193,9 @@ const webText = {
     quickStats: "Бързи числа",
     answersCount: "Отговори",
     momentsCount: "Моменти",
+    emotionsCount: "Емоции",
+    togetherCount: "Време заедно",
+    togetherShort: "Заедно",
     timelineCount: "Хроника",
     pulseTipTitle: "Малка идея за днес",
     pulseTip: "Добавете един момент със снимка и кратко описание.",
@@ -328,6 +331,9 @@ const webText = {
     quickStats: "Quick stats",
     answersCount: "Answers",
     momentsCount: "Moments",
+    emotionsCount: "Emotions",
+    togetherCount: "Time together",
+    togetherShort: "Together",
     timelineCount: "Timeline",
     pulseTipTitle: "Small idea for today",
     pulseTip: "Add one moment with a photo and short description.",
@@ -529,8 +535,10 @@ export default function App() {
   const quickStats = useMemo(() => ([
     { key: "answers", label: ui.answersCount, value: ownAnswers.length },
     { key: "moments", label: ui.momentsCount, value: ownMoments.length },
+    { key: "emotions", label: ui.emotionsCount, value: emotions.length },
+    { key: "together", label: ui.togetherShort, value: togetherActivities.length },
     { key: "timeline", label: ui.timelineCount, value: filteredTimeline.length }
-  ]), [ui, ownAnswers.length, ownMoments.length, filteredTimeline.length]);
+  ]), [ui, ownAnswers.length, ownMoments.length, emotions.length, togetherActivities.length, filteredTimeline.length]);
 
   const pulseIdeaOfTheDay = useMemo(() => {
     const ideas = Array.isArray(ui.pulseIdeas) && ui.pulseIdeas.length > 0 ? ui.pulseIdeas : [ui.pulseTip];
@@ -1534,10 +1542,18 @@ export default function App() {
           <div className="list" id="timelineList">
             {filteredTimeline.length === 0 ? <p className="small-muted">{ui.noTimelineForMember}</p> : filteredTimeline.map((item) => (
               <article className="list-item" key={item.id || `${item.type}-${item.createdAt}-${item.title}`}>
-                <h4>{localizeTimelineType(item.type, questionLanguage)} | {localizeTimelineItemTitle(item, questionLanguage, ui)}</h4>
+                <h4 className="timeline-title-row">
+                  <span className="timeline-module-label">{localizeTimelineType(item.type, questionLanguage)}</span>
+                  <span className="timeline-title-separator"> | </span>
+                  <span className="timeline-item-title">{localizeTimelineItemTitle(item, questionLanguage, ui)}</span>
+                </h4>
                 {item.imageUrl ? <AttachmentPreview filePath={item.imageUrl} language={questionLanguage} /> : null}
                 <p>{item.details || ui.noDetails}</p>
-                <div className="list-meta">{item.author || ui.memberFallback} | {formatDate(item.createdAt)}</div>
+                <div className="list-meta">
+                  <span className="timeline-author">{item.author || ui.memberFallback}</span>
+                  <span className="timeline-meta-separator"> | </span>
+                  <span>{formatDate(item.createdAt)}</span>
+                </div>
               </article>
             ))}
           </div>

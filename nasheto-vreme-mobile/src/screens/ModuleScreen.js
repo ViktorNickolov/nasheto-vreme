@@ -1206,10 +1206,18 @@ export default function ModuleScreen({ route }) {
         </View>
         {filteredTimeline.map((item, index) => (
           <View key={buildListItemKey("timeline", item, index)} style={styles.item}>
-            <Text style={styles.itemTitle}>{localizeTimelineTypeLabel(item.type, questionLanguage)} | {localizeTimelineItemTitle(item, questionLanguage)}</Text>
+            <Text style={styles.itemTitle}>
+              <Text style={styles.timelineModuleLabel}>{localizeTimelineTypeLabel(item.type, questionLanguage)}</Text>
+              <Text style={styles.timelineTitleSeparator}>{" | "}</Text>
+              <Text style={styles.timelineItemTitle}>{localizeTimelineItemTitle(item, questionLanguage)}</Text>
+            </Text>
             <Text style={styles.rowText} numberOfLines={2}>{item.details || text.noDetails}</Text>
             {renderAttachmentActions(item.imageUrl, item.title)}
-            <Text style={styles.itemMeta}>{item.author || text.memberFallback} | {formatDate(item.createdAt, questionLanguage)}</Text>
+            <Text style={styles.itemMeta}>
+              <Text style={styles.timelineAuthor}>{item.author || text.memberFallback}</Text>
+              <Text style={styles.timelineMetaSeparator}>{" | "}</Text>
+              <Text>{formatDate(item.createdAt, questionLanguage)}</Text>
+            </Text>
           </View>
         ))}
         {filteredTimeline.length === 0 ? <Text style={styles.emptyText}>{text.noTimeline}</Text> : null}
@@ -1720,6 +1728,25 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: "#5a4b3f",
     fontSize: 13
+  },
+  timelineModuleLabel: {
+    fontStyle: "italic",
+    fontWeight: "500",
+    color: "#7a6959"
+  },
+  timelineTitleSeparator: {
+    color: "#a38f7c"
+  },
+  timelineItemTitle: {
+    fontWeight: "700",
+    color: "#4f3f33"
+  },
+  timelineAuthor: {
+    fontWeight: "600",
+    color: "#6a594b"
+  },
+  timelineMetaSeparator: {
+    color: "#9c8a77"
   },
   itemMeta: {
     color: "#867868",

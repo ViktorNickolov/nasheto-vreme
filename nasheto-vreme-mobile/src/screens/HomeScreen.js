@@ -37,12 +37,16 @@ export default function HomeScreen({ navigation }) {
         title: "Our Time",
         subtitleFallback: "Select a module",
         helper: "Keep your beautiful moments and family conversations.",
+        familyPulse: "Family pulse",
+        pulseHint: "Try the new modules",
         logout: "Logout"
       }
     : {
         title: "Нашето време",
         subtitleFallback: "Изберете модул",
         helper: "Запазете красивите мигове и семейните разговори.",
+        familyPulse: "Семеен ритъм",
+        pulseHint: "Пробвайте новите модули",
         logout: "Изход"
       };
 
@@ -57,6 +61,23 @@ export default function HomeScreen({ navigation }) {
         <Text style={styles.title}>{labels.title}</Text>
         <Text style={styles.subtitle}>{user ? `${user.firstName} ${user.lastName}` : labels.subtitleFallback}</Text>
         <Text style={styles.helperText}>{labels.helper}</Text>
+        <View style={styles.headerPulseCard}>
+          <Text style={styles.pulseTitle}>{labels.familyPulse}</Text>
+          <View style={styles.pulseActions}>
+            {["emotions", "together"].map((moduleKey) => (
+              <Pressable
+                key={`header-${moduleKey}`}
+                style={styles.pulseModuleBtn}
+                onPress={() => navigation.navigate("Module", {
+                  moduleKey,
+                  title: moduleLabels[appLanguage]?.[moduleKey] || moduleLabels.bg[moduleKey]
+                })}
+              >
+                <Text style={styles.pulseModuleBtnText}>{moduleLabels[appLanguage]?.[moduleKey] || moduleLabels.bg[moduleKey]}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
       </View>
 
       <ScrollView style={styles.menuCard} contentContainerStyle={styles.menuCardContent}>
@@ -112,6 +133,51 @@ const styles = StyleSheet.create({
   },
   helperText: {
     color: "#7d725f",
+    fontSize: 12
+  },
+  headerPulseCard: {
+    marginTop: 8,
+    backgroundColor: "#fff8ef",
+    borderWidth: 1,
+    borderColor: "#e2d5c6",
+    borderRadius: 14,
+    padding: 10,
+    gap: 8
+  },
+  pulseCard: {
+    backgroundColor: "#fff8ef",
+    borderWidth: 1,
+    borderColor: "#e2d5c6",
+    borderRadius: 16,
+    padding: 12,
+    gap: 8
+  },
+  pulseTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#5f4f41"
+  },
+  pulseHint: {
+    color: "#7d725f",
+    fontSize: 12
+  },
+  pulseActions: {
+    flexDirection: "row",
+    gap: 8
+  },
+  pulseModuleBtn: {
+    flex: 1,
+    backgroundColor: "#f2e7d8",
+    borderWidth: 1,
+    borderColor: "#dcc9b3",
+    borderRadius: 10,
+    paddingVertical: 9,
+    paddingHorizontal: 10
+  },
+  pulseModuleBtnText: {
+    color: "#5a4a3e",
+    fontWeight: "700",
+    textAlign: "center",
     fontSize: 12
   },
   menuCard: {
