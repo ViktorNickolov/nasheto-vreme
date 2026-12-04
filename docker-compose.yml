@@ -3,9 +3,9 @@ services:
     image: postgres:17
     container_name: nv-postgres
     environment:
-      POSTGRES_DB: nasheto_vreme
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ${POSTGRES_DB:-nasheto_vreme}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
     ports:
       - "5432:5432"
     volumes:
@@ -23,11 +23,11 @@ services:
     container_name: nv-backend
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      DB_URL: jdbc:postgresql://postgres:5432/nasheto_vreme
-      DB_USER: postgres
-      DB_PASSWORD: postgres
-      APP_JWT_SECRET: bXktc3VwZXItc2VjcmV0LWtleS1mb3Itand0LXNpZ25pbmctMjAyNg==
-      APP_CORS_ORIGINS: http://localhost:5173
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-nasheto_vreme}
+      DB_USER: ${POSTGRES_USER:-postgres}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      APP_JWT_SECRET: ${APP_JWT_SECRET:?Set APP_JWT_SECRET in .env before running docker compose}
+      APP_CORS_ORIGINS: ${APP_CORS_ORIGINS:-http://localhost:5173}
       APP_REFRESH_COOKIE_SECURE: "false"
     depends_on:
       postgres:

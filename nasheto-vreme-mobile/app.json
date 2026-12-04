@@ -11,11 +11,11 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.nasheto.vreme",
-      "newArchEnabled": true
+      "newArchEnabled": false
     },
     "android": {
       "package": "com.nasheto.vreme",
-      "newArchEnabled": true
+      "newArchEnabled": false
     },
     "extra": {
       "apiBaseUrl": "http://10.0.2.2:8088/api/v1"

@@ -37,7 +37,7 @@ const initialPdfForm = {
   includeMoments: true,
   includeAnswers: true
 };
-const TIMELINE_FETCH_LIMIT = 200;
+const TIMELINE_FETCH_LIMIT = 60;
 
 export default function ModuleScreen({ route }) {
   const { appLanguage } = useAppLanguage();
@@ -369,7 +369,7 @@ export default function ModuleScreen({ route }) {
         setProfile(loadedProfile);
 
         if (loadedProfile?.familyId) {
-          const [loadedFamily, loadedMembers, loadedQuestion, loadedAnswers, loadedMoments, loadedEmotions, loadedTogether, loadedPrivacyRequests, loadedTimeline] = await Promise.all([
+          const [loadedFamily, loadedMembers, loadedQuestion, loadedAnswers, loadedMoments, loadedEmotions, loadedTogether, loadedPrivacyRequests] = await Promise.all([
             getFamilyMobile(loadedProfile.familyId),
             getFamilyMembersMobile(loadedProfile.familyId),
             getTodayQuestionMobile(questionLanguage),
@@ -377,12 +377,7 @@ export default function ModuleScreen({ route }) {
             listMomentsMobile(loadedProfile.familyId),
             listEmotionsMobile(loadedProfile.familyId),
             listTogetherActivitiesMobile(loadedProfile.familyId),
-            listMyPrivacyRequestsMobile(),
-            getTimelineMobile(
-              loadedProfile.familyId,
-              mapTimelineFilterToApiType(selectedTimelineType),
-              TIMELINE_FETCH_LIMIT
-            )
+            listMyPrivacyRequestsMobile()
           ]);
 
           if (!mounted) {
@@ -397,7 +392,7 @@ export default function ModuleScreen({ route }) {
           setEmotions(Array.isArray(loadedEmotions) ? loadedEmotions : []);
           setTogetherActivities(Array.isArray(loadedTogether) ? loadedTogether : []);
           setPrivacyRequests(Array.isArray(loadedPrivacyRequests) ? loadedPrivacyRequests : []);
-          setTimeline(Array.isArray(loadedTimeline) ? loadedTimeline : []);
+          setTimeline([]);
         }
       } catch (err) {
         if (mounted) {
@@ -420,7 +415,8 @@ export default function ModuleScreen({ route }) {
     let active = true;
 
     async function refreshTimelineByType() {
-      if (!familyId) {
+      // Fetch timeline lazily only when the timeline module is visible.
+      if (!familyId || moduleKey !== "timeline") {
         return;
       }
       try {
@@ -441,7 +437,7 @@ export default function ModuleScreen({ route }) {
     return () => {
       active = false;
     };
-  }, [familyId, selectedTimelineType]);
+  }, [familyId, moduleKey, selectedTimelineType]);
 
   useEffect(() => {
     let active = true;
@@ -901,8 +897,8 @@ export default function ModuleScreen({ route }) {
         </Pressable>
         <Text style={styles.itemTitle}>{text.privacyRequests}</Text>
         {privacyRequests.length === 0 ? <Text style={styles.emptyText}>{text.noPrivacyRequests}</Text> : null}
-        {privacyRequests.slice(0, 3).map((request) => (
-          <View key={request.id || `${request.requestType}-${request.createdAt}`} style={styles.item}>
+        {privacyRequests.slice(0, 3).map((request, index) => (
+          <View key={buildListItemKey("privacy", request, index)} style={styles.item}>
             <Text style={styles.itemTitle}>{request.requestType}</Text>
             <Text style={styles.rowText}>{request.note || "-"}</Text>
             <Text style={styles.itemMeta}>{request.status} | {formatDate(request.createdAt, questionLanguage)}</Text>
@@ -956,8 +952,8 @@ export default function ModuleScreen({ route }) {
           <Text style={styles.emptyText}>{text.parentOnlyInvite}</Text>
         )}
 
-        {familyMembersWithLogged.map((member) => (
-          <View key={member.id || `${member.email}-${member.role}`} style={styles.item}>
+        {familyMembersWithLogged.map((member, index) => (
+          <View key={buildListItemKey("member", member, index)} style={styles.item}>
             <Text style={styles.itemTitle}>{member.firstName} {member.lastName}</Text>
             <Text style={styles.itemMeta}>{localizeRole(member.role, questionLanguage)} | {member.email}</Text>
           </View>
@@ -988,8 +984,8 @@ export default function ModuleScreen({ route }) {
           <Text style={styles.primaryBtnText}>{busy ? text.sending : text.sendAnswer}</Text>
         </Pressable>
 
-        {filteredAnswers.slice(0, 4).map((answer) => (
-          <View key={answer.id || `${answer.authorName}-${answer.createdAt}`} style={styles.item}>
+        {filteredAnswers.slice(0, 4).map((answer, index) => (
+          <View key={buildListItemKey("answer", answer, index)} style={styles.item}>
             <Text style={styles.itemTitle}>{answer.questionTitle || text.questionFallback}</Text>
             <Text style={styles.rowText} numberOfLines={2}>{answer.answerText}</Text>
             <Text style={styles.itemMeta}>{answer.authorName || text.memberFallback} | {formatDate(answer.createdAt, questionLanguage)}</Text>
@@ -1035,8 +1031,8 @@ export default function ModuleScreen({ route }) {
           <Text style={styles.primaryBtnText}>{busy ? text.adding : text.addMoment}</Text>
         </Pressable>
 
-        {filteredMoments.slice(0, 4).map((moment) => (
-          <View key={moment.id || `${moment.title}-${moment.createdAt}`} style={styles.item}>
+        {filteredMoments.slice(0, 4).map((moment, index) => (
+          <View key={buildListItemKey("moment", moment, index)} style={styles.item}>
             <Text style={styles.itemTitle}>{moment.title}</Text>
             <Text style={styles.rowText} numberOfLines={2}>{moment.description || text.noDescription}</Text>
             {renderAttachmentActions(moment.imageUrl, moment.title)}
@@ -1083,8 +1079,8 @@ export default function ModuleScreen({ route }) {
           <Text style={styles.primaryBtnText}>{text.saveEmotion}</Text>
         </Pressable>
         {emotions.length === 0 ? <Text style={styles.emptyText}>{text.noEmotions}</Text> : null}
-        {emotions.slice(0, 4).map((item) => (
-          <View key={item.id || `${item.authorId}-${item.createdAt}`} style={styles.item}>
+        {emotions.slice(0, 4).map((item, index) => (
+          <View key={buildListItemKey("emotion", item, index)} style={styles.item}>
             <Text style={styles.itemTitle}>{localizeEmotionType(item.emotionType, questionLanguage)}</Text>
             <Text style={styles.rowText} numberOfLines={2}>{item.happenedNote || item.helpedNote || item.needsNote || text.noDetails}</Text>
             <Text style={styles.itemMeta}>{item.authorName || text.memberFallback} | {formatDate(item.createdAt, questionLanguage)}</Text>
@@ -1114,8 +1110,8 @@ export default function ModuleScreen({ route }) {
           <Text style={styles.primaryBtnText}>{text.saveTogether}</Text>
         </Pressable>
         {togetherActivities.length === 0 ? <Text style={styles.emptyText}>{text.noTogether}</Text> : null}
-        {togetherActivities.slice(0, 4).map((item) => (
-          <View key={item.id || `${item.authorId}-${item.createdAt}`} style={styles.item}>
+        {togetherActivities.slice(0, 4).map((item, index) => (
+          <View key={buildListItemKey("together", item, index)} style={styles.item}>
             <Text style={styles.itemTitle}>{item.title}</Text>
             <Text style={styles.rowText} numberOfLines={2}>{item.description || text.noDescription}</Text>
             <Text style={styles.itemMeta}>{item.category || "-"} | {item.durationMinutes || 0} min | {item.authorName || text.memberFallback}</Text>
@@ -1194,12 +1190,12 @@ export default function ModuleScreen({ route }) {
           >
             <Text style={[styles.filterChipText, selectedTimelineMemberId === "all" && styles.filterChipTextActive]}>{text.all}</Text>
           </Pressable>
-          {members.map((member) => {
+          {members.map((member, index) => {
             const memberId = String(member.userId);
             const isActive = selectedTimelineMemberId === memberId;
             return (
               <Pressable
-                key={member.id || memberId}
+                key={buildListItemKey("member-filter", member, index)}
                 style={[styles.filterChip, isActive && styles.filterChipActive]}
                 onPress={() => setSelectedTimelineMemberId(memberId)}
               >
@@ -1208,8 +1204,8 @@ export default function ModuleScreen({ route }) {
             );
           })}
         </View>
-        {filteredTimeline.map((item) => (
-          <View key={item.sourceId || `${item.type}-${item.createdAt}`} style={styles.item}>
+        {filteredTimeline.map((item, index) => (
+          <View key={buildListItemKey("timeline", item, index)} style={styles.item}>
             <Text style={styles.itemTitle}>{localizeTimelineTypeLabel(item.type, questionLanguage)} | {localizeTimelineItemTitle(item, questionLanguage)}</Text>
             <Text style={styles.rowText} numberOfLines={2}>{item.details || text.noDetails}</Text>
             {renderAttachmentActions(item.imageUrl, item.title)}
@@ -1458,6 +1454,19 @@ function resolveMemberName(member, language = "bg") {
 
 function normalizeName(value) {
   return String(value || "").trim().toLowerCase();
+}
+
+function buildListItemKey(prefix, item, index) {
+  const rawId = item?.id
+    ?? item?.sourceId
+    ?? item?.userId
+    ?? item?.authorId
+    ?? item?.email
+    ?? item?.requestType
+    ?? item?.type
+    ?? item?.createdAt
+    ?? "row";
+  return `${prefix}-${String(rawId)}-${index}`;
 }
 
 function normalizeEnumKey(value) {

@@ -25,6 +25,15 @@ This repository is organized as a small monorepo and contains:
 
 ## Run everything with Docker Compose (local)
 
+Create a local `.env` first:
+
+```bash
+cd "C:/Users/t1t_vgnikolov/Desktop/nasheto-vreme"
+cp .env.example .env
+```
+
+Set `APP_JWT_SECRET` in `.env` to a strong Base64 value before starting containers.
+
 Build backend JAR first:
 
 ```bash
@@ -90,3 +99,4 @@ GitHub Actions workflow is in `.github/workflows/ci.yml` and validates:
 
 - backend build and tests (`mvn test`)
 - frontend smoke test (`npm test`)
+- mobile smoke test (`npm test`)
