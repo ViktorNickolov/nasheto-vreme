@@ -128,6 +128,41 @@ class FamilyQuestionFlowIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.imageUrl").value("https://example.com/moment.jpg"));
 
+        String createEmotionPayload = """
+                {
+                  "familyId": %d,
+                  "emotionType": "HAPPY",
+                  "happenedNote": "Vecherqhme zaedno",
+                  "helpedNote": "Spodelihme kak minava denyat",
+                  "needsNote": "Poveche vreme zajedno",
+                  "wantToTalk": true
+                }
+                """.formatted(familyId);
+
+        mockMvc.perform(post("/api/v1/emotions")
+                        .header("Authorization", "Bearer " + accessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(createEmotionPayload))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.emotionType").value("HAPPY"));
+
+        String createTogetherPayload = """
+                {
+                  "familyId": %d,
+                  "title": "Razhodka v parka",
+                  "category": "Outdoors",
+                  "description": "30 minuti bez telefoni",
+                  "durationMinutes": 30
+                }
+                """.formatted(familyId);
+
+        mockMvc.perform(post("/api/v1/together-activities")
+                        .header("Authorization", "Bearer " + accessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(createTogetherPayload))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Razhodka v parka"));
+
         MockMultipartFile file = new MockMultipartFile(
                 "file",
                 "family-photo.jpg",
@@ -154,7 +189,7 @@ class FamilyQuestionFlowIntegrationTest {
                         .param("familyId", String.valueOf(familyId))
                         .header("Authorization", "Bearer " + accessToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].type", hasItems("MOMENT", "ANSWER")));
+                .andExpect(jsonPath("$[*].type", hasItems("MOMENT", "ANSWER", "EMOTION", "TOGETHER_ACTIVITY")));
 
         String exportPayload = """
                 {

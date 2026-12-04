@@ -30,7 +30,6 @@ import {
   uploadFamilyFileMobile
 } from "../api/http";
 import { useAppLanguage } from "../config/language";
-import { localizeTimelineType } from "../i18n/timelineTypeLabels";
 
 const initialPdfForm = {
   period: "monthly",
@@ -38,6 +37,7 @@ const initialPdfForm = {
   includeMoments: true,
   includeAnswers: true
 };
+const TIMELINE_FETCH_LIMIT = 200;
 
 export default function ModuleScreen({ route }) {
   const { appLanguage } = useAppLanguage();
@@ -299,7 +299,11 @@ export default function ModuleScreen({ route }) {
     return moments.filter((moment) => isOwnMoment(moment, profile));
   }, [moments, profile]);
   const filteredTimeline = useMemo(() => {
-    let result = timeline;
+    let result = mergeTimelineEntries(
+      timeline,
+      emotions.map(toTimelineEmotionItem),
+      togetherActivities.map(toTimelineTogetherItem)
+    );
 
     if (selectedTimelineMemberId !== "all") {
       const selectedMember = members.find((member) => Number(member.userId) === Number(selectedTimelineMemberId));
@@ -314,7 +318,16 @@ export default function ModuleScreen({ route }) {
 
     result = result.filter((item) => isWithinDateRange(item?.createdAt, timelineDateFrom, timelineDateTo));
     return result;
-  }, [members, selectedTimelineMemberId, selectedTimelineType, timeline, timelineDateFrom, timelineDateTo]);
+  }, [
+    emotions,
+    members,
+    selectedTimelineMemberId,
+    selectedTimelineType,
+    timeline,
+    timelineDateFrom,
+    timelineDateTo,
+    togetherActivities
+  ]);
   const familyMembersWithLogged = useMemo(() => {
     const list = Array.isArray(members) ? [...members] : [];
     if (!profile) {
@@ -365,7 +378,11 @@ export default function ModuleScreen({ route }) {
             listEmotionsMobile(loadedProfile.familyId),
             listTogetherActivitiesMobile(loadedProfile.familyId),
             listMyPrivacyRequestsMobile(),
-            getTimelineMobile(loadedProfile.familyId)
+            getTimelineMobile(
+              loadedProfile.familyId,
+              mapTimelineFilterToApiType(selectedTimelineType),
+              TIMELINE_FETCH_LIMIT
+            )
           ]);
 
           if (!mounted) {
@@ -398,6 +415,33 @@ export default function ModuleScreen({ route }) {
       mounted = false;
     };
   }, [questionLanguage]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function refreshTimelineByType() {
+      if (!familyId) {
+        return;
+      }
+      try {
+        const nextTimeline = await getTimelineMobile(
+          familyId,
+          mapTimelineFilterToApiType(selectedTimelineType),
+          TIMELINE_FETCH_LIMIT
+        );
+        if (active) {
+          setTimeline(Array.isArray(nextTimeline) ? nextTimeline : []);
+        }
+      } catch {
+        // Keep existing list until explicit refresh succeeds.
+      }
+    }
+
+    refreshTimelineByType();
+    return () => {
+      active = false;
+    };
+  }, [familyId, selectedTimelineType]);
 
   useEffect(() => {
     let active = true;
@@ -451,7 +495,7 @@ export default function ModuleScreen({ route }) {
 
       const [nextAnswers, nextTimeline] = await Promise.all([
         getFamilyAnswersMobile(familyId),
-        getTimelineMobile(familyId)
+        getTimelineMobile(familyId, mapTimelineFilterToApiType(selectedTimelineType), TIMELINE_FETCH_LIMIT)
       ]);
       setAnswers(Array.isArray(nextAnswers) ? nextAnswers : []);
       setTimeline(Array.isArray(nextTimeline) ? nextTimeline : []);
@@ -534,7 +578,7 @@ export default function ModuleScreen({ route }) {
 
       const [nextMoments, nextTimeline] = await Promise.all([
         listMomentsMobile(familyId),
-        getTimelineMobile(familyId)
+        getTimelineMobile(familyId, mapTimelineFilterToApiType(selectedTimelineType), TIMELINE_FETCH_LIMIT)
       ]);
 
       setMoments(Array.isArray(nextMoments) ? nextMoments : []);
@@ -569,7 +613,7 @@ export default function ModuleScreen({ route }) {
       });
       const [nextEmotions, nextTimeline] = await Promise.all([
         listEmotionsMobile(familyId),
-        getTimelineMobile(familyId)
+        getTimelineMobile(familyId, mapTimelineFilterToApiType(selectedTimelineType), TIMELINE_FETCH_LIMIT)
       ]);
       setEmotions(Array.isArray(nextEmotions) ? nextEmotions : []);
       setTimeline(Array.isArray(nextTimeline) ? nextTimeline : []);
@@ -603,7 +647,7 @@ export default function ModuleScreen({ route }) {
       });
       const [nextActivities, nextTimeline] = await Promise.all([
         listTogetherActivitiesMobile(familyId),
-        getTimelineMobile(familyId)
+        getTimelineMobile(familyId, mapTimelineFilterToApiType(selectedTimelineType), TIMELINE_FETCH_LIMIT)
       ]);
       setTogetherActivities(Array.isArray(nextActivities) ? nextActivities : []);
       setTimeline(Array.isArray(nextTimeline) ? nextTimeline : []);
@@ -1106,6 +1150,18 @@ export default function ModuleScreen({ route }) {
           >
             <Text style={[styles.filterChipText, selectedTimelineType === "moment" && styles.filterChipTextActive]}>{text.moments}</Text>
           </Pressable>
+          <Pressable
+            style={[styles.filterChip, selectedTimelineType === "emotion" && styles.filterChipActive]}
+            onPress={() => setSelectedTimelineType("emotion")}
+          >
+            <Text style={[styles.filterChipText, selectedTimelineType === "emotion" && styles.filterChipTextActive]}>{moduleTitles.emotions}</Text>
+          </Pressable>
+          <Pressable
+            style={[styles.filterChip, selectedTimelineType === "together" && styles.filterChipActive]}
+            onPress={() => setSelectedTimelineType("together")}
+          >
+            <Text style={[styles.filterChipText, selectedTimelineType === "together" && styles.filterChipTextActive]}>{moduleTitles.together}</Text>
+          </Pressable>
         </View>
         <View style={styles.timelineDateRow}>
           <TextInput
@@ -1154,7 +1210,7 @@ export default function ModuleScreen({ route }) {
         </View>
         {filteredTimeline.map((item) => (
           <View key={item.sourceId || `${item.type}-${item.createdAt}`} style={styles.item}>
-            <Text style={styles.itemTitle}>{localizeTimelineType(item.type, questionLanguage)} | {item.title}</Text>
+            <Text style={styles.itemTitle}>{localizeTimelineTypeLabel(item.type, questionLanguage)} | {localizeTimelineItemTitle(item, questionLanguage)}</Text>
             <Text style={styles.rowText} numberOfLines={2}>{item.details || text.noDetails}</Text>
             {renderAttachmentActions(item.imageUrl, item.title)}
             <Text style={styles.itemMeta}>{item.author || text.memberFallback} | {formatDate(item.createdAt, questionLanguage)}</Text>
@@ -1295,7 +1351,78 @@ function matchesTimelineType(item, type) {
   if (type === "moment") {
     return item?.type === "MOMENT";
   }
+  if (type === "emotion") {
+    return item?.type === "EMOTION";
+  }
+  if (type === "together") {
+    return item?.type === "TOGETHER_ACTIVITY";
+  }
   return true;
+}
+
+function mapTimelineFilterToApiType(type) {
+  if (type === "question") {
+    return "ANSWER";
+  }
+  if (type === "moment") {
+    return "MOMENT";
+  }
+  if (type === "emotion") {
+    return "EMOTION";
+  }
+  if (type === "together") {
+    return "TOGETHER_ACTIVITY";
+  }
+  return "ALL";
+}
+
+function toTimelineEmotionItem(item) {
+  return {
+    type: "EMOTION",
+    sourceId: item?.id,
+    title: item?.emotionType || "EMOTION",
+    details: item?.happenedNote || item?.helpedNote || item?.needsNote || "",
+    imageUrl: null,
+    authorId: item?.authorId,
+    author: item?.authorName,
+    createdAt: item?.createdAt
+  };
+}
+
+function toTimelineTogetherItem(item) {
+  return {
+    type: "TOGETHER_ACTIVITY",
+    sourceId: item?.id,
+    title: item?.title || "-",
+    details: item?.description || "",
+    imageUrl: null,
+    authorId: item?.authorId,
+    author: item?.authorName,
+    createdAt: item?.createdAt
+  };
+}
+
+function mergeTimelineEntries(primary = [], ...extraLists) {
+  const merged = [];
+  const seen = new Set();
+
+  [...primary, ...extraLists.flat()].forEach((item) => {
+    if (!item) {
+      return;
+    }
+    const key = `${String(item.type || "UNKNOWN").toUpperCase()}:${item.sourceId ?? item.id ?? ""}:${item.createdAt || ""}`;
+    if (seen.has(key)) {
+      return;
+    }
+    seen.add(key);
+    merged.push(item);
+  });
+
+  return merged.sort((a, b) => {
+    const left = Date.parse(a?.createdAt || "");
+    const right = Date.parse(b?.createdAt || "");
+    return (Number.isNaN(right) ? 0 : right) - (Number.isNaN(left) ? 0 : left);
+  });
 }
 
 function isWithinDateRange(value, fromDate, toDate) {
@@ -1333,6 +1460,14 @@ function normalizeName(value) {
   return String(value || "").trim().toLowerCase();
 }
 
+function normalizeEnumKey(value) {
+  return String(value || "")
+    .trim()
+    .toUpperCase()
+    .replace(/[\s-]+/g, "_")
+    .replace(/[^A-Z_]/g, "");
+}
+
 function localizeRole(role, language = "bg") {
   if (role === "PARENT") {
     return language === "en" ? "Parent" : "Родител";
@@ -1357,25 +1492,51 @@ function localizeInviteStatus(status, language = "bg") {
 }
 
 function localizeEmotionType(value, language = "bg") {
-  if (value === "HAPPY") {
+  const key = normalizeEnumKey(value);
+  if (key === "HAPPY") {
     return language === "en" ? "Happy" : "Радост";
   }
-  if (value === "SAD") {
+  if (key === "SAD") {
     return language === "en" ? "Sad" : "Тъга";
   }
-  if (value === "ANGRY") {
+  if (key === "ANGRY") {
     return language === "en" ? "Angry" : "Гняв";
   }
-  if (value === "FEAR") {
+  if (key === "FEAR") {
     return language === "en" ? "Fear" : "Страх";
   }
-  if (value === "CALM") {
+  if (key === "CALM") {
     return language === "en" ? "Calm" : "Спокойствие";
   }
-  if (value === "EXCITED") {
+  if (key === "EXCITED") {
     return language === "en" ? "Excited" : "Вълнение";
   }
-  return value || "-";
+  return key || "-";
+}
+
+function localizeTimelineItemTitle(item, language = "bg") {
+  const typeKey = normalizeEnumKey(item?.type);
+  if (typeKey === "EMOTION") {
+    return localizeEmotionType(item?.title, language);
+  }
+  return item?.title || "-";
+}
+
+function localizeTimelineTypeLabel(type, language = "bg") {
+  const key = normalizeEnumKey(type);
+  if (key === "ANSWER") {
+    return language === "en" ? "Answer" : "Отговор";
+  }
+  if (key === "MOMENT") {
+    return language === "en" ? "Moment" : "Момент";
+  }
+  if (key === "EMOTION") {
+    return language === "en" ? "Emotion" : "Емоция";
+  }
+  if (key === "TOGETHER_ACTIVITY" || key === "TOGETHER") {
+    return language === "en" ? "Time together" : "Време заедно";
+  }
+  return key || "-";
 }
 
 function localizePdfStatus(status, language = "bg") {
