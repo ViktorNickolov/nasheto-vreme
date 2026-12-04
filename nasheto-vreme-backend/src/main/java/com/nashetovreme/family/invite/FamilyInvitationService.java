@@ -76,13 +76,6 @@ public class FamilyInvitationService {
         FamilyInvitation savedInvitation = familyInvitationRepository.save(invitation);
         String inviteLink = inviteMailProperties.buildAcceptUrl(savedInvitation.getToken(), normalizedEmail);
         String deliveryStatus = "NOT_SENT_DISABLED";
-        String inviteSubject = FamilyInviteEmailService.buildInviteSubject();
-        String inviteBody = FamilyInviteEmailService.buildInviteBody(
-                family.getName(),
-                request.role(),
-                inviteLink,
-                savedInvitation.getExpiresAt()
-        );
 
         if (inviteMailProperties.isEnabled()) {
             try {
@@ -100,14 +93,12 @@ public class FamilyInvitationService {
             }
         }
 
-        log.info("invite_email_generated family_id={} email={} role={} status={} subject=\"{}\" body=\"{}\" link={} expires_at={}",
+        log.info("invite_email_generated invitation_id={} family_id={} email={} role={} status={} expires_at={}",
+                savedInvitation.getId(),
                 familyId,
                 normalizedEmail,
                 request.role().name(),
                 deliveryStatus,
-                inviteSubject,
-                inviteBody.replace("\n", "\\n"),
-                inviteLink,
                 savedInvitation.getExpiresAt());
 
         return new FamilyInvitationResponse(

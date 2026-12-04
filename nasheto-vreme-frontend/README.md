@@ -36,6 +36,12 @@ This frontend expects backend API base URL:
 
 You can change it in the page from **Backend Config**.
 
+## Auth storage note
+
+- Access token is stored in memory only (runtime state).
+- Refresh token is handled via HttpOnly cookie from backend.
+- The frontend does not persist auth state in `sessionStorage` or `localStorage`.
+
 
 
 

@@ -34,6 +34,9 @@ public class User extends BaseEntity {
     @Column(name = "profile_image_url", length = 1000)
     private String profileImageUrl;
 
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion = 0;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private UserRole role;

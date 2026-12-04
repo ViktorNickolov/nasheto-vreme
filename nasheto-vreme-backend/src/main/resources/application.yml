@@ -51,6 +51,8 @@ app:
     sender-email: ${APP_INVITES_SENDER_EMAIL:viktor.nickolov@gmail.com}
     sender-name: ${APP_INVITES_SENDER_NAME:Nasheto Vreme}
     accept-url-template: ${APP_INVITES_ACCEPT_URL_TEMPLATE:http://localhost:5173/?inviteToken={token}&inviteEmail={email}}
+  proxy:
+    trusted-ips: ${APP_TRUSTED_PROXY_IPS:127.0.0.1,::1}
 
 logging:
   level:

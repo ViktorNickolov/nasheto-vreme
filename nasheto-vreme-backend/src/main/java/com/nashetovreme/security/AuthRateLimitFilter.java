@@ -12,11 +12,13 @@ import java.util.Deque;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 @Component
+@RequiredArgsConstructor
 public class AuthRateLimitFilter extends OncePerRequestFilter {
 
     private static final Set<String> LIMITED_PATHS = Set.of(
@@ -27,6 +29,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     private static final int MAX_REQUESTS = 5;
     private static final Duration WINDOW = Duration.ofMinutes(15);
 
+    private final ClientIpResolver clientIpResolver;
     private final Map<String, Deque<Instant>> requestTimestamps = new ConcurrentHashMap<>();
 
     @Override
@@ -39,7 +42,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
             return;
         }
 
-        String key = clientIp(request) + "|" + path;
+        String key = clientIpResolver.resolve(request) + "|" + path;
         if (isOverLimit(key)) {
             response.sendError(HttpStatus.TOO_MANY_REQUESTS.value(), "Too many attempts. Try again later.");
             return;
@@ -65,14 +68,5 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         }
     }
 
-    private static String clientIp(HttpServletRequest request) {
-        String forwardedFor = request.getHeader("X-Forwarded-For");
-        if (forwardedFor == null || forwardedFor.isBlank()) {
-            return request.getRemoteAddr();
-        }
-
-        int separator = forwardedFor.indexOf(',');
-        return (separator >= 0 ? forwardedFor.substring(0, separator) : forwardedFor).trim();
-    }
 }
 

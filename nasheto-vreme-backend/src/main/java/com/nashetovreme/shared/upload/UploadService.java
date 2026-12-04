@@ -8,7 +8,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -31,19 +30,17 @@ public class UploadService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "File is required");
         }
 
-        String contentType = file.getContentType();
-
         if (file.getSize() > maxFileSizeBytes) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "File exceeds maximum allowed size");
         }
 
         String detectedType = detectImageType(file);
-        String resolvedContentType = resolveContentType(contentType, detectedType);
+        String resolvedContentType = resolveContentType(detectedType);
 
         try {
             Files.createDirectories(basePath);
 
-            String extension = resolveExtension(file.getOriginalFilename(), resolvedContentType);
+            String extension = resolveExtension(resolvedContentType);
             String fileName = UUID.randomUUID() + extension;
             Path target = basePath.resolve(fileName).normalize();
 
@@ -84,25 +81,17 @@ public class UploadService {
         }
     }
 
-    private static String resolveContentType(String declaredType, String detectedType) {
-        if (declaredType != null && !declaredType.isBlank()) {
-            return declaredType.toLowerCase(Locale.ROOT);
+    private static String resolveContentType(String detectedType) {
+        if (detectedType == null || detectedType.isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Only JPEG, PNG, GIF or WEBP images are allowed"
+            );
         }
-        if (detectedType != null && !detectedType.isBlank()) {
-            return detectedType;
-        }
-        return "application/octet-stream";
+        return detectedType.toLowerCase(Locale.ROOT);
     }
 
-    private static String resolveExtension(String originalFilename, String contentType) {
-        String sanitizedOriginal = Objects.toString(originalFilename, "");
-        int dotIndex = sanitizedOriginal.lastIndexOf('.');
-        if (dotIndex >= 0 && dotIndex < sanitizedOriginal.length() - 1) {
-            String extension = sanitizedOriginal.substring(dotIndex).toLowerCase(Locale.ROOT);
-            if (extension.matches("\\.[a-z0-9]{1,10}")) {
-                return extension;
-            }
-        }
+    private static String resolveExtension(String contentType) {
         return extensionForType(contentType);
     }
 
@@ -112,7 +101,6 @@ public class UploadService {
             case "image/jpeg" -> ".jpg";
             case "image/gif" -> ".gif";
             case "image/webp" -> ".webp";
-            case "application/pdf" -> ".pdf";
             default -> ".bin";
         };
     }

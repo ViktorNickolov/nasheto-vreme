@@ -108,7 +108,7 @@ public class AuthService {
         return issueAuthTokens(user);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public AuthResponse refresh(String refreshToken) {
         if (!StringUtils.hasText(refreshToken)) {
             auditEventLogger.authFailure("refresh", "unknown", "missing_refresh_token");
@@ -129,12 +129,39 @@ public class AuthService {
                     return invalidCredentials();
                 });
 
-        if (!jwtService.isRefreshTokenValid(refreshToken, user.getEmail())) {
+        if (!jwtService.isRefreshTokenValid(refreshToken, user.getEmail(), user.getTokenVersion())) {
             auditEventLogger.authFailure("refresh", user.getEmail(), "invalid_refresh_token");
             throw invalidCredentials();
         }
 
+        user.setTokenVersion(user.getTokenVersion() + 1);
+        userRepository.save(user);
         return issueAuthTokens(user);
+    }
+
+    @Transactional
+    public void invalidateRefreshToken(String refreshToken) {
+        if (!StringUtils.hasText(refreshToken)) {
+            return;
+        }
+
+        try {
+            String email = jwtService.extractSubject(refreshToken);
+            invalidateRefreshTokensByEmail(email);
+        } catch (JwtException ignored) {
+            // Invalid refresh tokens are treated as already unusable.
+        }
+    }
+
+    @Transactional
+    public void invalidateRefreshTokensByEmail(String email) {
+        if (!StringUtils.hasText(email)) {
+            return;
+        }
+        userRepository.findByEmail(normalizeEmail(email)).ifPresent(user -> {
+            user.setTokenVersion(user.getTokenVersion() + 1);
+            userRepository.save(user);
+        });
     }
 
     @Transactional(readOnly = true)

@@ -2,7 +2,6 @@ import { getApiErrorMessage } from "./i18n/apiErrorMessages.js";
 
 const API_URL_KEY = "nv_api_base";
 const API_TIMEOUT_MS = 10000;
-const AUTH_STATE_KEY = "nv_auth_state";
 const AUTH_RETRY_EXCLUDED_PATHS = ["/auth/login", "/auth/register", "/auth/refresh", "/auth/logout"];
 const LOCAL_DEVELOPMENT_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 
@@ -14,13 +13,6 @@ export function setApiLanguage(language) {
   apiLanguage = language === "en" ? "en" : "bg";
 }
 
-function getSessionStorageSafe() {
-  if (typeof globalThis === "undefined" || !globalThis.sessionStorage) {
-    return null;
-  }
-  return globalThis.sessionStorage;
-}
-
 export function getApiBaseUrl() {
   return localStorage.getItem(API_URL_KEY) || "http://localhost:8088/api/v1";
 }
@@ -30,22 +22,10 @@ export function setApiBaseUrl(url) {
 }
 
 export function getAuth() {
-  const storage = getSessionStorageSafe();
-  if (!authState) {
-    const stored = storage?.getItem(AUTH_STATE_KEY);
-    if (stored) {
-      try {
-        authState = JSON.parse(stored);
-      } catch {
-        storage?.removeItem(AUTH_STATE_KEY);
-      }
-    }
-  }
   return authState;
 }
 
 export function setAuth(payload) {
-  const storage = getSessionStorageSafe();
   authState = payload
     ? {
         accessToken: payload.accessToken,
@@ -53,18 +33,10 @@ export function setAuth(payload) {
         user: payload.user
       }
     : null;
-
-  if (authState) {
-    storage?.setItem(AUTH_STATE_KEY, JSON.stringify(authState));
-  } else {
-    storage?.removeItem(AUTH_STATE_KEY);
-  }
 }
 
 export function clearAuth() {
-  const storage = getSessionStorageSafe();
   authState = null;
-  storage?.removeItem(AUTH_STATE_KEY);
 }
 
 function authHeader() {

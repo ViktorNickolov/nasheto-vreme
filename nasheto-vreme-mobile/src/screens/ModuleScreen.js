@@ -369,15 +369,14 @@ export default function ModuleScreen({ route }) {
         setProfile(loadedProfile);
 
         if (loadedProfile?.familyId) {
-          const [loadedFamily, loadedMembers, loadedQuestion, loadedAnswers, loadedMoments, loadedEmotions, loadedTogether, loadedPrivacyRequests] = await Promise.all([
+          const [loadedFamily, loadedMembers, loadedQuestion, loadedAnswers, loadedMoments, loadedEmotions, loadedTogether] = await Promise.all([
             getFamilyMobile(loadedProfile.familyId),
             getFamilyMembersMobile(loadedProfile.familyId),
             getTodayQuestionMobile(questionLanguage),
             getFamilyAnswersMobile(loadedProfile.familyId),
             listMomentsMobile(loadedProfile.familyId),
             listEmotionsMobile(loadedProfile.familyId),
-            listTogetherActivitiesMobile(loadedProfile.familyId),
-            listMyPrivacyRequestsMobile()
+            listTogetherActivitiesMobile(loadedProfile.familyId)
           ]);
 
           if (!mounted) {
@@ -391,7 +390,21 @@ export default function ModuleScreen({ route }) {
           setMoments(Array.isArray(loadedMoments) ? loadedMoments : []);
           setEmotions(Array.isArray(loadedEmotions) ? loadedEmotions : []);
           setTogetherActivities(Array.isArray(loadedTogether) ? loadedTogether : []);
-          setPrivacyRequests(Array.isArray(loadedPrivacyRequests) ? loadedPrivacyRequests : []);
+          if (moduleKey === "profile") {
+            try {
+              const loadedPrivacyRequests = await listMyPrivacyRequestsMobile();
+              if (!mounted) {
+                return;
+              }
+              setPrivacyRequests(Array.isArray(loadedPrivacyRequests) ? loadedPrivacyRequests : []);
+            } catch {
+              if (mounted) {
+                setPrivacyRequests([]);
+              }
+            }
+          } else {
+            setPrivacyRequests([]);
+          }
           setTimeline([]);
         }
       } catch (err) {
@@ -409,7 +422,7 @@ export default function ModuleScreen({ route }) {
     return () => {
       mounted = false;
     };
-  }, [questionLanguage]);
+  }, [moduleKey, questionLanguage]);
 
   useEffect(() => {
     let active = true;

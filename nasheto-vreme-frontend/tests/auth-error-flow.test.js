@@ -19,6 +19,17 @@ function createStorage() {
 }
 
 global.localStorage = createStorage();
+global.sessionStorage = {
+  getItem() {
+    throw new Error("sessionStorage must not be used for auth state");
+  },
+  setItem() {
+    throw new Error("sessionStorage must not be used for auth state");
+  },
+  removeItem() {
+    throw new Error("sessionStorage must not be used for auth state");
+  }
+};
 
 const { clearAuth, refreshToken, setApiBaseUrl, setAuth } = await import("../src/api.js");
 

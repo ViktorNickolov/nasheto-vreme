@@ -36,6 +36,7 @@ public class JwtService {
                 .subject(user.getEmail())
                 .claim("uid", user.getId())
                 .claim("role", user.getRole().name())
+                .claim("tv", user.getTokenVersion())
                 .claim("typ", tokenType)
                 .issuedAt(Date.from(issuedAt))
                 .expiration(Date.from(expiresAt))
@@ -56,10 +57,13 @@ public class JwtService {
                 && claims.getExpiration().after(new Date());
     }
 
-    public boolean isRefreshTokenValid(String token, String username) {
+    public boolean isRefreshTokenValid(String token, String username, int expectedTokenVersion) {
         Claims claims = parseClaims(token);
+        Number tokenVersionClaim = claims.get("tv", Number.class);
+        int tokenVersion = tokenVersionClaim != null ? tokenVersionClaim.intValue() : -1;
         return username.equals(claims.getSubject())
                 && REFRESH_TYPE.equals(claims.get("typ", String.class))
+                && tokenVersion == expectedTokenVersion
                 && claims.getExpiration().after(new Date());
     }
 

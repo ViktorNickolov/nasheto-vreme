@@ -36,6 +36,7 @@ public class AuthController {
     private final AuthService authService;
     private final RefreshTokenCookieProperties refreshTokenCookieProperties;
     private final AuditEventLogger auditEventLogger;
+    private final ClientIpResolver clientIpResolver;
 
     @PostMapping("/register")
     public AuthResponse register(@Valid @RequestBody RegisterRequest request,
@@ -93,7 +94,15 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(HttpServletRequest request, HttpServletResponse response) {
+    public ResponseEntity<Void> logout(HttpServletRequest request,
+                                       HttpServletResponse response,
+                                       @AuthenticationPrincipal AuthenticatedUser user) {
+        String refreshToken = resolveRefreshToken(request, null);
+        if (refreshToken != null && !refreshToken.isBlank()) {
+            authService.invalidateRefreshToken(refreshToken);
+        } else if (user != null) {
+            authService.invalidateRefreshTokensByEmail(user.getUsername());
+        }
         clearRefreshCookie(response, refreshTokenCookieProperties.getPath());
         clearLegacyRefreshCookie(response);
         auditEventLogger.authLogout(resolveClientIp(request));
@@ -174,12 +183,8 @@ public class AuthController {
         );
     }
 
-    private static String resolveClientIp(HttpServletRequest request) {
-        String forwardedFor = request.getHeader("X-Forwarded-For");
-        if (forwardedFor != null && !forwardedFor.isBlank()) {
-            return forwardedFor.split(",")[0].trim();
-        }
-        return request.getRemoteAddr();
+    private String resolveClientIp(HttpServletRequest request) {
+        return clientIpResolver.resolve(request);
     }
 }
 

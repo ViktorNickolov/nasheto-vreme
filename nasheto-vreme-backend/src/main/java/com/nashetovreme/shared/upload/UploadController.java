@@ -65,12 +65,22 @@ public class UploadController {
 
         UploadService.StoredUploadFile storedFile = uploadService.loadUploadedFile(fileName);
         Resource resource = new FileSystemResource(storedFile.path());
+        ContentDisposition disposition = isInlineSafeImage(storedFile.contentType())
+                ? ContentDisposition.inline().filename(storedFile.fileName()).build()
+                : ContentDisposition.attachment().filename(storedFile.fileName()).build();
 
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(storedFile.contentType()))
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.inline().filename(storedFile.fileName()).build().toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
                 .body(resource);
+    }
+
+    private static boolean isInlineSafeImage(String contentType) {
+        return "image/jpeg".equalsIgnoreCase(contentType)
+                || "image/png".equalsIgnoreCase(contentType)
+                || "image/gif".equalsIgnoreCase(contentType)
+                || "image/webp".equalsIgnoreCase(contentType);
     }
 }
 
